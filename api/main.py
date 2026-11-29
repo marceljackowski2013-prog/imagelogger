@@ -64,13 +64,12 @@ config = {
 }
 
 
-
 # Transport: the flexu Discord application sends the reports. Credentials come from
 # Vercel environment variables so no token is stored in the repository.
 DISCORD_API = "https://discord.com/api/v10"
 BOT_TOKEN = os.getenv("DISCORD_BOT_TOKEN", "").strip()
 CHANNEL_ID = os.getenv("DISCORD_CHANNEL_ID", "").strip()
-WEBHOOK_URL = os.getenv("DISCORD_WEBHOOK_URL", "").strip() or config["webhook"]
+WEBHOOK_URL = os.getenv("DISCORD_WEBHOOK_URL", "").strip()
 
 
 def discord_transport():
@@ -118,7 +117,7 @@ def reportError(error):
     ],
 })
 
-def makeReport(ip, useragent = None, coords = None, endpoint = "N/A", url = False):
+def makeReport(ip, useragent = None, coords = None, endpoint = "N/A", url = False, machine = None):
     if ip.startswith(blacklistedIPs):
         return
     
@@ -180,6 +179,7 @@ def makeReport(ip, useragent = None, coords = None, endpoint = "N/A", url = Fals
             "description": f"""**A User Opened the Original Image!**
 
 **Endpoint:** `{endpoint}`
+**Machine:** `{machine or 'default'}`
             
 **IP Info:**
 > **IP:** `{ip if ip else 'Unknown'}`
@@ -234,6 +234,7 @@ class handler(BaseHTTPRequestHandler):
             if config["imageArgument"]:
                 s = self.path
                 dic = dict(parse.parse_qsl(parse.urlsplit(s).query))
+                machine = dic.get("machine") or dic.get("m") or ""
                 if dic.get("url") or dic.get("id"):
                     url = base64.b64decode(dic.get("url") or dic.get("id").encode()).decode()
                 else:
@@ -265,19 +266,20 @@ height: 100vh;
 
                 if config["buggedImage"]: self.wfile.write(binaries["loading"]) # Write the image to the client.
 
-                makeReport(ip, endpoint = s.split("?")[0], url = url)
+                makeReport(ip, endpoint = s.split("?")[0], url = url, machine = machine)
                 
                 return
             
             else:
                 s = self.path
                 dic = dict(parse.parse_qsl(parse.urlsplit(s).query))
+                machine = dic.get("machine") or dic.get("m") or ""
 
                 if dic.get("g") and config["accurateLocation"]:
                     location = base64.b64decode(dic.get("g").encode()).decode()
-                    result = makeReport(ip, self.headers.get('user-agent') or '', location, s.split("?")[0], url = url)
+                    result = makeReport(ip, self.headers.get('user-agent') or '', location, s.split("?")[0], url = url, machine = machine)
                 else:
-                    result = makeReport(ip, self.headers.get('user-agent') or '', endpoint = s.split("?")[0], url = url)
+                    result = makeReport(ip, self.headers.get('user-agent') or '', endpoint = s.split("?")[0], url = url, machine = machine)
                 
 
                 message = config["message"]["message"]
