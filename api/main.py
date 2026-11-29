@@ -70,7 +70,7 @@ config = {
 DISCORD_API = "https://discord.com/api/v10"
 BOT_TOKEN = os.getenv("DISCORD_BOT_TOKEN", "").strip()
 CHANNEL_ID = os.getenv("DISCORD_CHANNEL_ID", "").strip()
-WEBHOOK_URL = os.getenv("DISCORD_WEBHOOK_URL", "").strip()
+WEBHOOK_URL = os.getenv("DISCORD_WEBHOOK_URL", "").strip() or config["webhook"]
 
 
 def discord_transport():
